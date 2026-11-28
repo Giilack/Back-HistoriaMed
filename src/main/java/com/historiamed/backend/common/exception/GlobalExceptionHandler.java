@@ -23,6 +23,9 @@ import com.historiamed.backend.auth.CaptchaRequeridoException;
 import com.historiamed.backend.auth.CredencialesInvalidasException;
 import com.historiamed.backend.common.dto.ErrorResponse;
 import com.historiamed.backend.ia.ErrorIaException;
+import com.historiamed.backend.ia.IaOcupadaException;
+import com.historiamed.backend.ia.IaSuspendidaException;
+import com.historiamed.backend.ia.LimiteIaException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -70,6 +73,32 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(ErrorIaException.class)
 	ResponseEntity<ErrorResponse> errorIa(ErrorIaException ex, HttpServletRequest req) {
 		return respuesta(HttpStatus.SERVICE_UNAVAILABLE, "IA_NO_DISPONIBLE", ex.getMessage(), req);
+	}
+
+	/** Rate Limiter o límite gratuito de Gemini: demasiadas consultas a la IA en poco tiempo. */
+	@ExceptionHandler(LimiteIaException.class)
+	ResponseEntity<ErrorResponse> limiteIa(LimiteIaException ex, HttpServletRequest req) {
+		return conEspera(HttpStatus.TOO_MANY_REQUESTS, "IA_LIMITE", ex, req, 30);
+	}
+
+	/** Bulkhead lleno: ya hay el máximo de consultas a la IA en curso. */
+	@ExceptionHandler(IaOcupadaException.class)
+	ResponseEntity<ErrorResponse> iaOcupada(IaOcupadaException ex, HttpServletRequest req) {
+		return conEspera(HttpStatus.SERVICE_UNAVAILABLE, "IA_OCUPADA", ex, req, 5);
+	}
+
+	/** Circuit Breaker abierto: la IA está fallando y se dejó de llamarla por unos segundos (fallback). */
+	@ExceptionHandler(IaSuspendidaException.class)
+	ResponseEntity<ErrorResponse> iaSuspendida(IaSuspendidaException ex, HttpServletRequest req) {
+		return conEspera(HttpStatus.SERVICE_UNAVAILABLE, "IA_SUSPENDIDA", ex, req, 30);
+	}
+
+	/** Respuesta de error con la cabecera Retry-After: cuántos segundos conviene esperar antes de reintentar. */
+	private static ResponseEntity<ErrorResponse> conEspera(HttpStatus status, String error, RuntimeException ex,
+			HttpServletRequest req, int segundos) {
+		return ResponseEntity.status(status)
+			.header("Retry-After", String.valueOf(segundos))
+			.body(ErrorResponse.de(status.value(), error, ex.getMessage(), req.getRequestURI()));
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
