@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.historiamed</groupId>
 	<artifactId>backend</artifactId>
-	<version>1.6.1</version>
+	<version>1.7.0</version>
 	<name>HistoriaMed Backend</name>
 	<description>API REST de HistoriaMed: gestión de historias clínicas</description>
 	<url/>
@@ -64,6 +64,18 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- Resiliencia ante la caída de servicios externos (Gemini): Circuit Breaker, Rate Limiter y Bulkhead.
+		     Versión para Spring Boot 4; se configura en application.yml y se ve en /actuator/circuitbreakers -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-spring-boot4</artifactId>
+			<version>2.4.0</version>
+		</dependency>
+		<!-- Las anotaciones @CircuitBreaker, @RateLimiter y @Bulkhead funcionan con aspectos (AOP) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aspectj</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.flywaydb</groupId>

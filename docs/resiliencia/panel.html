@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulación de resiliencia</title>
+<style>
+  :root {
+    --fondo: #f4f6f9; --tarjeta: #ffffff; --texto: #1d2433; --suave: #5b6578; --borde: #dde2ea;
+    --verde: #1f8a4c; --verde-f: #e3f5ea; --rojo: #c0392b; --rojo-f: #fbe7e4; --ambar: #b7791f; --ambar-f: #fdf3dc;
+    --azul: #1f5fae; --azul-f: #e6eef9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #0f141c; --tarjeta: #18202b; --texto: #e7ecf3; --suave: #9aa5b8; --borde: #2a3442;
+      --verde: #4cc985; --verde-f: #143326; --rojo: #ff7a6b; --rojo-f: #3a1a17; --ambar: #f0b84a; --ambar-f: #3a2d12;
+      --azul: #7fb0f0; --azul-f: #162a45; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, "Segoe UI", sans-serif; background: var(--fondo); color: var(--texto); }
+  header { padding: 18px 24px 8px; }
+  h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; color: var(--suave); }
+  main { display: grid; gap: 16px; padding: 16px 24px 32px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .t { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 16px; }
+  .t h2 { margin: 0 0 10px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+  .ancho { grid-column: 1 / -1; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--borde); background: var(--tarjeta);
+    color: var(--texto); cursor: pointer; margin: 0 6px 6px 0; }
+  button:hover { border-color: var(--azul); }
+  button.activo { background: var(--azul); color: #fff; border-color: var(--azul); }
+  .estado { font-size: 34px; font-weight: 700; padding: 14px; border-radius: 10px; text-align: center; margin-bottom: 10px; }
+  .CLOSED { background: var(--verde-f); color: var(--verde); }
+  .OPEN { background: var(--rojo-f); color: var(--rojo); }
+  .HALF_OPEN { background: var(--ambar-f); color: var(--ambar); }
+  .desc { color: var(--suave); font-size: 13px; margin: 0 0 8px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; }
+  .kv b { font-variant-numeric: tabular-nums; }
+  .barra { height: 14px; border-radius: 7px; background: var(--borde); overflow: hidden; margin: 6px 0 10px; }
+  .barra > div { height: 100%; background: var(--azul); transition: width .3s; }
+  .tira { font: 13px/1.3 ui-monospace, Consolas, monospace; word-break: break-all; min-height: 40px; }
+  .ok { color: var(--verde); } .mal { color: var(--rojo); } .med { color: var(--ambar); }
+  #log { font: 12.5px/1.45 ui-monospace, Consolas, monospace; max-height: 260px; overflow: auto; margin: 0; white-space: pre-wrap; }
+  input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--borde); background: var(--fondo); color: var(--texto); }
+  .fila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .contadores { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin-top: 6px; }
+  @media (max-width: 520px) { header, main { padding-left: 16px; padding-right: 16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>HistoriaMed: simulación de resiliencia en vivo</h1>
+  <p>Circuit Breaker, Rate Limiter y Bulkhead (Resilience4j) protegiendo la llamada a la IA (Gemini simulado, sin datos reales).</p>
+</header>
+<main>
+  <section class="t ancho" id="acceso">
+    <h2>0. Conexión</h2>
+    <div class="fila">
+      <input id="clave" type="password" placeholder="Contraseña de los usuarios de prueba" autocomplete="off">
+      <button onclick="conectar()">Conectar (admin + médico)</button>
+      <span id="conexion" class="desc"></span>
+    </div>
+  </section>
+
+  <section class="t">
+    <h2>1. Servicio externo (Gemini)</h2>
+    <p class="desc">Inyector de fallas: decide cómo responde la IA.</p>
+    <button data-modo="normal" onclick="modo('normal')">✅ Normal</button>
+    <button data-modo="caido" onclick="modo('caido')">💥 Caído (error)</button>
+    <button data-modo="lento" onclick="modo('lento')">🐢 Colgado (no responde)</button>
+    <div class="kv" style="margin-top:8px">
+      <span>Modo actual</span><b id="modoActual">-</b>
+      <span>Llamadas que llegaron a Gemini</span><b id="llamadas">0</b>
+    </div>
+  </section>
+
+  <section class="t">
+    <h2>2. Circuit Breaker</h2>
+    <div id="estado" class="estado CLOSED">-</div>
+    <div class="kv">
+      <span>Tasa de fallas (umbral)</span><b id="tasa">-</b>
+      <span>Llamadas analizadas</span><b id="bufer">-</b>
+      <span>Rechazadas sin llamar (fallback)</span><b id="noPermitidas">-</b>
+    </div>
+    <div style="margin-top:8px"><button onclick="cerrarCircuito()">Cerrar circuito (reiniciar)</button></div>
+  </section>
+
+  <section class="t">
+    <h2>3. Rate Limiter y Bulkhead</h2>
+    <p class="desc">Rate Limiter: permisos libres en el periodo actual.</p>
+    <div class="kv"><span>Permisos disponibles</span><b id="permisos">-</b></div>
+    <div class="barra"><div id="barraPermisos" style="width:0"></div></div>
+    <p class="desc">Bulkhead: lugares libres para consultar a la IA a la vez.</p>
+    <div class="kv"><span>Lugares libres</span><b id="lugares">-</b></div>
+    <div class="barra"><div id="barraLugares" style="width:0"></div></div>
+  </section>
+
+  <section class="t">
+    <h2>4. Carga sobre la IA</h2>
+    <p class="desc">Preguntas al asistente clínico del paciente 1 (médico dr.diaz).</p>
+    <button onclick="preguntas(1)">1 pregunta</button>
+    <button onclick="preguntas(10)">10 a la vez</button>
+    <button onclick="preguntas(25)">25 a la vez</button>
+    <div class="contadores">
+      <span class="ok">200: <b id="c200">0</b></span>
+      <span class="med">429: <b id="c429">0</b></span>
+      <span class="mal">503: <b id="c503">0</b></span>
+      <span>en curso: <b id="enCurso">0</b></span>
+    </div>
+    <div id="ultimas" class="tira desc" style="margin-top:6px"></div>
+  </section>
+
+  <section class="t">
+    <h2>5. Otro usuario trabajando</h2>
+    <p class="desc">Busca pacientes cada segundo. Si la IA arrastrara al servidor, aquí aparecen fallas.</p>
+    <button id="btnBuscar" onclick="alternarBusqueda()">▶ Empezar</button>
+    <div class="kv"><span>Última respuesta</span><b id="ultBusq">-</b></div>
+    <div id="tira" class="tira"></div>
+  </section>
+
+  <section class="t ancho">
+    <h2>6. Eventos del Circuit Breaker (/actuator/circuitbreakerevents)</h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<script>
+  const tk = {};
+  const cuenta = { 200: 0, 429: 0, 503: 0, otro: 0 };
+  let enCurso = 0, buscando = null, conectado = false, maxPermisos = 1;
+  const $ = id => document.getElementById(id);
+
+  async function login(usuario, clave) {
+    const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: usuario, password: clave }) });
+    if (!r.ok) throw new Error(usuario + ': HTTP ' + r.status);
+    return (await r.json()).accessToken;
+  }
+  async function conectar() {
+    const clave = $('clave').value;
+    try {
+      tk.admin = await login('admin', clave);
+      tk.medico = await login('dr.diaz', clave);
+      $('clave').value = '';
+      $('conexion').textContent = 'Conectado.';
+      conectado = true;
+    } catch (e) { $('conexion').textContent = 'No se pudo conectar: ' + e.message; }
+  }
+  const admin = ruta => fetch(ruta, { headers: { Authorization: 'Bearer ' + tk.admin } }).then(r => r.json());
+
+  async function modo(m) { await fetch('/control/modo?valor=' + m); refrescarControl(); }
+  async function refrescarControl() {
+    const e = await fetch('/control/estado').then(r => r.json());
+    $('modoActual').textContent = { normal: 'Normal', caido: 'Caído', lento: 'Colgado' }[e.modo] + ' (desde ' + e.desde + ')';
+    $('llamadas').textContent = e.llamadas;
+    document.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('activo', b.dataset.modo === e.modo));
+  }
+  async function cerrarCircuito() {
+    await fetch('/actuator/circuitbreakers/gemini', { method: 'POST',
+      headers: { Authorization: 'Bearer ' + tk.admin, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updateState: 'CLOSE' }) });
+    await fetch('/control/reiniciar');
+  }
+  async function refrescarResiliencia() {
+    if (!conectado) return;
+    try {
+      const cb = (await admin('/actuator/circuitbreakers')).circuitBreakers.gemini;
+      $('estado').textContent = cb.state;
+      $('estado').className = 'estado ' + cb.state;
+      $('tasa').textContent = (cb.failureRate.startsWith('-') ? 'sin datos' : cb.failureRate) + ' (' + cb.failureRateThreshold + ')';
+      $('bufer').textContent = cb.bufferedCalls + ' (fallidas: ' + cb.failedCalls + ')';
+      $('noPermitidas').textContent = cb.notPermittedCalls;
+      const p = (await admin('/actuator/metrics/resilience4j.ratelimiter.available.permissions?tag=name:gemini')).measurements[0].value;
+      const l = (await admin('/actuator/metrics/resilience4j.bulkhead.available.concurrent.calls?tag=name:gemini')).measurements[0].value;
+      const pm = (await admin('/actuator/metrics/resilience4j.bulkhead.max.allowed.concurrent.calls?tag=name:gemini')).measurements[0].value;
+      maxPermisos = Math.max(maxPermisos, p);
+      $('permisos').textContent = Math.max(0, p) + ' de ' + maxPermisos + ' por periodo';
+      $('barraPermisos').style.width = Math.max(0, Math.min(100, p / maxPermisos * 100)) + '%';
+      $('lugares').textContent = l + ' de ' + pm;
+      $('barraLugares').style.width = (l / pm * 100) + '%';
+      const ev = (await admin('/actuator/circuitbreakerevents/gemini')).circuitBreakerEvents.slice(-14).reverse();
+      $('log').textContent = ev.map(e => e.creationTime.substring(11, 19) + '  ' + e.type.padEnd(22) +
+        (e.stateTransition ? e.stateTransition : (e.errorMessage ? e.errorMessage.substring(0, 90) : ''))).join('\n');
+    } catch (e) { /* el backend puede estar reiniciando */ }
+  }
+  function pintarCuenta() {
+    $('c200').textContent = cuenta[200]; $('c429').textContent = cuenta[429]; $('c503').textContent = cuenta[503];
+    $('enCurso').textContent = enCurso;
+  }
+  async function preguntas(n) {
+    if (!conectado) return alert('Primero conecte');
+    for (let i = 0; i < n; i++) {
+      enCurso++; pintarCuenta();
+      const t0 = performance.now();
+      fetch('/api/pacientes/1/asistente', { method: 'POST',
+        headers: { Authorization: 'Bearer ' + tk.medico, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pregunta: '¿Qué alergias tiene registradas el paciente?', historial: [] }) })
+        .then(async r => {
+          const ms = Math.round(performance.now() - t0);
+          let codigo = '';
+          if (!r.ok) { try { codigo = (await r.json()).error; } catch (e) {} }
+          cuenta[r.status] = (cuenta[r.status] || 0) + 1;
+          $('ultimas').textContent = 'Última: HTTP ' + r.status + ' ' + codigo + ' en ' + ms + ' ms';
+        })
+        .catch(() => { cuenta.otro++; })
+        .finally(() => { enCurso--; pintarCuenta(); });
+    }
+  }
+  function alternarBusqueda() {
+    if (buscando) { clearInterval(buscando); buscando = null; $('btnBuscar').textContent = '▶ Empezar'; return; }
+    if (!conectado) return alert('Primero conecte');
+    $('btnBuscar').textContent = '■ Detener';
+    buscando = setInterval(() => {
+      const t0 = performance.now();
+      const ctrl = new AbortController();
+      const corte = setTimeout(() => ctrl.abort(), 15000);
+      fetch('/api/pacientes?q=Quispe', { headers: { Authorization: 'Bearer ' + tk.medico }, signal: ctrl.signal })
+        .then(r => marcar(r.ok, Math.round(performance.now() - t0) + ' ms (HTTP ' + r.status + ')'))
+        .catch(() => marcar(false, 'sin respuesta en 15 s'))
+        .finally(() => clearTimeout(corte));
+    }, 1000);
+  }
+  function marcar(ok, texto) {
+    $('ultBusq').textContent = texto;
+    const s = document.createElement('span');
+    s.className = ok ? 'ok' : 'mal'; s.textContent = ok ? '✔' : '✘';
+    $('tira').appendChild(s);
+    while ($('tira').childNodes.length > 120) $('tira').removeChild($('tira').firstChild);
+  }
+  setInterval(refrescarControl, 1000);
+  setInterval(refrescarResiliencia, 1000);
+  refrescarControl();
+</script>
+</body>
+</html>

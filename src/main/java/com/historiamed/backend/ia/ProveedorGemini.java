@@ -28,9 +28,12 @@ import tools.jackson.databind.json.JsonMapper;
  * local (plan.md, principio P6).
  * <p>
  * Configuración: {@code GEMINI_API_KEY} (sin ella, la IA queda desactivada) y {@code GEMINI_MODELO}.
+ * <p>
+ * Es el cliente de Gemini; el resto del sistema no lo usa directamente, sino a través de
+ * {@link ProveedorIAResiliente}, que lo protege con Circuit Breaker, Rate Limiter y Bulkhead.
  */
 @Component
-public class ProveedorGemini implements ProveedorIA {
+public class ProveedorGemini {
 
 	private static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
 
@@ -49,12 +52,9 @@ public class ProveedorGemini implements ProveedorIA {
 	@Autowired
 	public ProveedorGemini(@Value("${historiamed.ia.gemini.api-key:}") String clave,
 			@Value("${historiamed.ia.gemini.modelo:gemini-3.5-flash-lite}") String modelo,
-			@Value("${historiamed.ia.gemini.segundos-maximos:120}") long segundosMaximos, JsonMapper json) {
-		this(clave, modelo, segundosMaximos, json, URL);
-	}
-
-	/** Permite apuntar a un servidor local en las pruebas de contrato. */
-	ProveedorGemini(String clave, String modelo, long segundosMaximos, JsonMapper json, String plantillaUrl) {
+			@Value("${historiamed.ia.gemini.segundos-maximos:120}") long segundosMaximos, JsonMapper json,
+			// La dirección solo se cambia en las pruebas (de contrato y de resiliencia, con un Gemini simulado)
+			@Value("${historiamed.ia.gemini.url:" + URL + "}") String plantillaUrl) {
 		this.plantillaUrl = plantillaUrl;
 		this.clave = clave == null ? "" : clave.trim();
 		this.modelo = modelo.trim();
@@ -62,24 +62,25 @@ public class ProveedorGemini implements ProveedorIA {
 		this.json = json;
 	}
 
-	@Override
+	/** Con la dirección real de Gemini (pruebas unitarias e integración con el servicio real). */
+	public ProveedorGemini(String clave, String modelo, long segundosMaximos, JsonMapper json) {
+		this(clave, modelo, segundosMaximos, json, URL);
+	}
+
 	public boolean disponible() {
 		return !clave.isEmpty();
 	}
 
-	@Override
 	public String modelo() {
 		return modelo;
 	}
 
-	@Override
 	public String extraerJson(byte[] documento, String mimeType, String instrucciones, Map<String, Object> esquema) {
 		return generar(List.of(
 				Map.of("inlineData", Map.of("mimeType", mimeType, "data", Base64.getEncoder().encodeToString(documento))),
 				Map.of("text", instrucciones)), esquema);
 	}
 
-	@Override
 	public String responderJson(String instrucciones, String contenido, Map<String, Object> esquema) {
 		return generar(List.of(Map.of("text", instrucciones), Map.of("text", contenido)), esquema);
 	}

@@ -1,0 +1,25 @@
+# =====================================================================================================================
+# HistoriaMed - configuración de Resilience4j PARA LA SIMULACIÓN EN VIVO
+# =====================================================================================================================
+# Se carga encima de backend/src/main/resources/application.yml (los valores de aquí ganan). Edite un valor, guarde y
+# reinicie el backend (iniciar_simulacion.ps1) para ver el efecto. Los de producción están en application.yml.
+# =====================================================================================================================
+resilience4j:
+  circuitbreaker:
+    instances:
+      gemini:
+        slidingWindowSize: 10                       # llamadas analizadas
+        minimumNumberOfCalls: 4                     # mínimo de llamadas para decidir
+        failureRateThreshold: 50                    # % de fallas que abre el circuito
+        waitDurationInOpenState: 20s                # tiempo en OPEN antes de pasar a HALF_OPEN (producción: 30s)
+        permittedNumberOfCallsInHalfOpenState: 2    # llamadas de prueba en HALF_OPEN
+  ratelimiter:
+    instances:
+      gemini:
+        limitForPeriod: 12                          # consultas permitidas por periodo
+        limitRefreshPeriod: 60s                     # cada cuánto se renuevan
+  bulkhead:
+    instances:
+      gemini:
+        maxConcurrentCalls: 4                       # consultas a la IA a la vez
+        maxWaitDuration: 500ms                      # espera por un lugar libre

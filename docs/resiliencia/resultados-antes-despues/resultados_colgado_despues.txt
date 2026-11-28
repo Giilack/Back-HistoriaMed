@@ -1,0 +1,9 @@
+=== HistoriaMed - prueba de resiliencia 'colgado' (despues) - 27/11/2026 23:20:56 ===
+[23:20:56] Gemini COLGADO. Se lanzan 25 preguntas al asistente a la vez...
+[23:20:58] Mientras tanto, otro usuario busca pacientes cada segundo durante 60 s:
+  Búsquedas (. = respondió 200, X = falló): ..........................................................
+  Búsqueda de pacientes: 58 peticiones | códigos {200: 58} | promedio 30 ms | p95 40 ms | máx 107 ms
+[23:22:57] Esperando a que terminen las preguntas al asistente...
+  Asistente (Gemini colgado): 25 peticiones | códigos {429: 17, 503: 8} | promedio 20182 ms | p95 120760 ms | máx 120786 ms
+  Llamadas que llegaron a Gemini: 4
+=== Fin (23:22:57) ===

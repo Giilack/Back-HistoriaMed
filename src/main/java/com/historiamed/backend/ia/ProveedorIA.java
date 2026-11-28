@@ -4,8 +4,8 @@ import java.util.Map;
 
 /**
  * Servicio de IA que lee un documento y responde en JSON (plan.md, sección 5.5). Hoy lo implementa
- * {@link ProveedorGemini}; cambiar de proveedor (por ejemplo, a un modelo local con Ollama) es escribir otra
- * implementación, sin tocar el resto del sistema.
+ * {@link ProveedorIAResiliente}, que llama a {@link ProveedorGemini} con protección ante fallas. Cambiar de
+ * proveedor (por ejemplo, a un modelo local con Ollama) es escribir otro cliente, sin tocar el resto del sistema.
  * <p>
  * La IA solo <b>propone</b>: lo que devuelve se guarda como sugerencia y un médico lo valida (principio P2).
  */
