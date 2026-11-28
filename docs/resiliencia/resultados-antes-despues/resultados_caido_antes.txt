@@ -1,0 +1,25 @@
+=== HistoriaMed - prueba de resiliencia 'caido' (antes) - 27/11/2026 23:08:17 ===
+[23:08:17] Gemini CAÍDO. 20 preguntas seguidas al asistente:
+  # 1 -> HTTP 503 en  1025 ms    (llamadas a Gemini: 1)
+  # 2 -> HTTP 503 en   305 ms    (llamadas a Gemini: 2)
+  # 3 -> HTTP 503 en   312 ms    (llamadas a Gemini: 3)
+  # 4 -> HTTP 503 en   264 ms    (llamadas a Gemini: 4)
+  # 5 -> HTTP 503 en   265 ms    (llamadas a Gemini: 5)
+  # 6 -> HTTP 503 en   222 ms    (llamadas a Gemini: 6)
+  # 7 -> HTTP 503 en   240 ms    (llamadas a Gemini: 7)
+  # 8 -> HTTP 503 en   203 ms    (llamadas a Gemini: 8)
+  # 9 -> HTTP 503 en   205 ms    (llamadas a Gemini: 9)
+  #10 -> HTTP 503 en   209 ms    (llamadas a Gemini: 10)
+  #11 -> HTTP 503 en   185 ms    (llamadas a Gemini: 11)
+  #12 -> HTTP 503 en   190 ms    (llamadas a Gemini: 12)
+  #13 -> HTTP 503 en   217 ms    (llamadas a Gemini: 13)
+  #14 -> HTTP 503 en   177 ms    (llamadas a Gemini: 14)
+  #15 -> HTTP 503 en   187 ms    (llamadas a Gemini: 15)
+  #16 -> HTTP 503 en   207 ms    (llamadas a Gemini: 16)
+  #17 -> HTTP 503 en   188 ms    (llamadas a Gemini: 17)
+  #18 -> HTTP 503 en   231 ms    (llamadas a Gemini: 18)
+  #19 -> HTTP 503 en   242 ms    (llamadas a Gemini: 19)
+  #20 -> HTTP 503 en   324 ms    (llamadas a Gemini: 20)
+  Asistente (Gemini caído): 20 peticiones | códigos {503: 20} | promedio 270 ms | p95 324 ms | máx 1025 ms
+  Llamadas que llegaron a Gemini: 20 de 20
+=== Fin (23:08:22) ===

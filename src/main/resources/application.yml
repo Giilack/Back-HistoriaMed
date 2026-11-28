@@ -1,0 +1,59 @@
+# =====================================================================================================================
+# HistoriaMed - Resiliencia ante la caída de servicios externos (Resilience4j)
+# =====================================================================================================================
+# El resto de la configuración está en application.properties. Aquí solo van los tiempos y cantidades de los tres
+# patrones que protegen las llamadas a la IA (Gemini). Se aplican en ProveedorIAResiliente.java con las anotaciones
+# @CircuitBreaker, @RateLimiter y @Bulkhead (instancia "gemini"). Para cambiarlos no hay que tocar el código.
+#
+# Estado en vivo (solo ADMIN):  GET /actuator/circuitbreakers   GET /actuator/circuitbreakerevents
+#                               GET /actuator/ratelimiters       GET /actuator/bulkheads
+# =====================================================================================================================
+
+resilience4j:
+
+  # --- CIRCUIT BREAKER: deja de llamar a Gemini cuando falla demasiado --------------------------------------------
+  #   CLOSED    -> todo normal: las llamadas pasan.
+  #   OPEN      -> fallan >= failureRateThreshold % de las últimas slidingWindowSize llamadas: no se llama a Gemini,
+  #                se responde al instante con el fallback (HTTP 503 IA_SUSPENDIDA) durante waitDurationInOpenState.
+  #   HALF_OPEN -> pasado ese tiempo, deja pasar permittedNumberOfCallsInHalfOpenState llamadas de prueba:
+  #                si salen bien vuelve a CLOSED; si fallan, vuelve a OPEN.
+  circuitbreaker:
+    instances:
+      gemini:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10                         # se analizan las últimas 10 llamadas
+        minimumNumberOfCalls: 4                       # no decide con menos de 4 llamadas
+        failureRateThreshold: 50                      # si falla el 50 % o más, el circuito se abre
+        slowCallDurationThreshold: 60s                # una llamada de más de 60 s cuenta como lenta...
+        slowCallRateThreshold: 100                    # ...y si todas son lentas, también se abre
+        waitDurationInOpenState: 30s                  # tiempo en OPEN antes de volver a probar
+        permittedNumberOfCallsInHalfOpenState: 2      # llamadas de prueba en HALF_OPEN
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
+        recordExceptions:                             # cuentan como falla de Gemini
+          - com.historiamed.backend.ia.ErrorIaException
+        ignoreExceptions:                             # rechazos propios: no son fallas de Gemini
+          - io.github.resilience4j.ratelimiter.RequestNotPermitted
+          - io.github.resilience4j.bulkhead.BulkheadFullException
+
+  # --- RATE LIMITER: máximo de consultas a Gemini por periodo -----------------------------------------------------
+  #   Cada limitRefreshPeriod se renuevan limitForPeriod permisos. Sin permiso, se rechaza al momento
+  #   (timeoutDuration 0) con HTTP 429 IA_LIMITE. 12 por minuto queda por debajo del límite de la capa gratuita
+  #   de Gemini, así el sistema no agota la cuota y cada médico recibe una respuesta clara.
+  ratelimiter:
+    instances:
+      gemini:
+        limitForPeriod: 12                            # consultas permitidas por periodo
+        limitRefreshPeriod: 60s                       # cada cuánto se renuevan los permisos
+        timeoutDuration: 0s                           # sin permiso: rechazar al momento, sin esperar
+        registerHealthIndicator: true
+
+  # --- BULKHEAD: máximo de consultas a Gemini al mismo tiempo ------------------------------------------------------
+  #   El servidor tiene 20 hilos (application.properties). La IA puede ocupar como máximo 4: si Gemini se cuelga,
+  #   los otros 16 siguen atendiendo pacientes, citas y atenciones. El exceso espera maxWaitDuration y, si no hay
+  #   lugar, recibe HTTP 503 IA_OCUPADA.
+  bulkhead:
+    instances:
+      gemini:
+        maxConcurrentCalls: 4                         # consultas simultáneas a Gemini
+        maxWaitDuration: 500ms                        # cuánto espera una consulta por un lugar libre

@@ -50,6 +50,9 @@ public class SecurityConfig {
 				// la base gratuita (Neon) puede apagarse cuando no hay uso real.
 				.requestMatchers("/actuator/health", "/actuator/health/liveness", "/error")
 				.permitAll()
+				// Estado de la resiliencia (circuitos, límites, compartimentos): solo el administrador
+				.requestMatchers("/actuator/**")
+				.hasRole("ADMIN")
 				.anyRequest()
 				.authenticated())
 			.oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorRoles()))
