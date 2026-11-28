@@ -1,0 +1,25 @@
+=== HistoriaMed - prueba de resiliencia 'caido' (despues) - 27/11/2026 23:20:38 ===
+[23:20:38] Gemini CAÍDO. 20 preguntas seguidas al asistente:
+  # 1 -> HTTP 503 en   721 ms  IA_NO_DISPONIBLE llamadas a Gemini:  1   circuito: CLOSED
+  # 2 -> HTTP 503 en   181 ms  IA_NO_DISPONIBLE llamadas a Gemini:  2   circuito: CLOSED
+  # 3 -> HTTP 503 en   141 ms  IA_NO_DISPONIBLE llamadas a Gemini:  3   circuito: CLOSED
+  # 4 -> HTTP 503 en   169 ms  IA_NO_DISPONIBLE llamadas a Gemini:  4   circuito: OPEN
+  # 5 -> HTTP 503 en   190 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  # 6 -> HTTP 503 en   159 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  # 7 -> HTTP 503 en   154 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  # 8 -> HTTP 503 en   156 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  # 9 -> HTTP 503 en   121 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #10 -> HTTP 503 en    93 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #11 -> HTTP 503 en   126 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #12 -> HTTP 503 en   105 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #13 -> HTTP 503 en    95 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #14 -> HTTP 503 en   119 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #15 -> HTTP 503 en    99 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #16 -> HTTP 503 en   107 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #17 -> HTTP 503 en   115 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #18 -> HTTP 503 en   156 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #19 -> HTTP 503 en   148 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  #20 -> HTTP 503 en   158 ms  IA_SUSPENDIDA  llamadas a Gemini:  4   circuito: OPEN
+  Asistente (Gemini caído): 20 peticiones | códigos {503: 20} | promedio 166 ms | p95 190 ms | máx 721 ms
+  Llamadas que llegaron a Gemini: 4 de 20
+=== Fin (23:20:42) ===

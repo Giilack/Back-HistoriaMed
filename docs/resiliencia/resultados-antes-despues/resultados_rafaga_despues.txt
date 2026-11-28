@@ -1,0 +1,5 @@
+=== HistoriaMed - prueba de resiliencia 'rafaga' (despues) - 27/11/2026 23:23:27 ===
+[23:23:27] Gemini SANO. 40 preguntas al asistente en 1 segundo:
+  Asistente (ráfaga): 40 peticiones | códigos {200: 4, 429: 28, 503: 8} | promedio 1715 ms | p95 2807 ms | máx 2886 ms
+  Llamadas que llegaron a Gemini: 4 de 40
+=== Fin (23:23:30) ===
